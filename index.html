@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Milli Mücadele Dönemi Testi (4. Sınıf)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Quicksand Font Import -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-bg: #222e2b; /* Koyu Gri/Yeşil Arkaplan */
+            --card-bg: #30413e; /* Koyu Kart Arkaplanı */
+            --text-primary: #f0fdf4; /* Açık Beyaz/Yeşil Metin */
+            --color-blue: #3b82f6;
+            --color-pink: #ec4899;
+            --color-green: #22c55e;
+            --color-orange: #f97316;
+            --correct-glow: 0 0 10px #4ade80; /* Yeşil parlama */
+            --wrong-glow: 0 0 10px #f87171; /* Kırmızı parlama */
+        }
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--primary-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .quiz-container {
+            width: 100%;
+            max-width: 600px;
+            background-color: var(--card-bg);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+            padding: 1.5rem;
+            color: var(--text-primary);
+        }
+        .question-card {
+            min-height: 200px; /* Sorunun rahatça sığması için minimum yükseklik */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+            padding: 1.5rem 1rem;
+        }
+        .option-button {
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            font-weight: 600;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            border: 3px solid transparent; /* Varsayılan kenarlık */
+        }
+        .option-button:hover:not(.disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.3);
+        }
+        .option-button.disabled {
+            pointer-events: none;
+        }
+        .correct {
+            background-color: var(--color-green) !important;
+            border-color: #d9f99d;
+            box-shadow: var(--correct-glow);
+        }
+        .wrong {
+            background-color: var(--color-pink) !important; /* Yanlış ceviri pembeye boya */
+            border-color: #fca5a5;
+            box-shadow: var(--wrong-glow);
+        }
+        /* Seçenek Renkleri - Görseldeki gibi */
+        .option-color-1 { background-color: var(--color-blue); }
+        .option-color-2 { background-color: var(--color-pink); }
+        .option-color-3 { background-color: var(--color-green); }
+        .option-color-4 { background-color: var(--color-orange); }
+
+        /* Mobil uyum için ızgara düzeni */
+        @media (min-width: 640px) {
+            .options-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-app" class="quiz-container">
+    <!-- Header: Kalemler (Canlar) ve Sayaç -->
+    <div class="flex justify-between items-center mb-4">
+        <!-- Kalemler artık dinamik olarak güncellenecek -->
+        <div id="lives-container" class="text-xl space-x-2">
+            <!-- Pencils will be dynamically rendered here -->
+        </div>
+        <div id="quiz-status" class="bg-green-700/50 text-green-300 font-bold px-3 py-1 rounded-full text-sm">
+            <!-- Dinamik olarak güncellenecek -->
+        </div>
+    </div>
+
+    <!-- Soru Kartı -->
+    <div id="question-card" class="question-card rounded-xl mb-6">
+        <h2 id="question-text" class="text-2xl font-semibold leading-relaxed">Yükleniyor...</h2>
+    </div>
+
+    <!-- Seçenekler -->
+    <div id="options-container" class="options-grid grid grid-cols-1 gap-4">
+        <!-- Seçenek butonları buraya JavaScript ile yüklenecek -->
+    </div>
+
+    <!-- Geri Bildirim ve İlerleme Mesajı -->
+    <div id="feedback-message" class="text-center mt-6 text-lg font-bold min-h-[1.5rem]">
+        <!-- Doğru/Yanlış mesajı buraya gelecek -->
+    </div>
+
+    <!-- Sonuç Ekranı -->
+    <div id="results-screen" class="hidden text-center p-6">
+        <h2 class="text-3xl font-bold mb-4" id="results-title">Tebrikler! Testi Bitirdin!</h2>
+        <p class="text-xl mb-6" id="results-message">Milli Mücadele Dönemi Bilgin:</p>
+        <p id="final-score" class="text-5xl font-extrabold mb-8 text-yellow-300"></p>
+        <button onclick="location.reload()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-full transition duration-300">
+            Tekrar Çöz
+        </button>
+    </div>
+
+</div>
+
+<script>
+    // Sorular ve Cevaplar Dizisi (4. Sınıf Seviyesine İndirildi)
+    const quizData = [
+        {
+            question: "Kurtuluş Savaşı'nın başlangıcı sayılan olay nedir?",
+            options: ["İzmir'in işgali", "Mustafa Kemal'in Samsun'a çıkışı", "Cumhuriyetin ilanı", "TBMM'nin açılması"],
+            answer: "Mustafa Kemal'in Samsun'a çıkışı"
+        },
+        {
+            question: "Mustafa Kemal, Kurtuluş Savaşı'nın planını yaptığı ilk genelgeyi nerede yayımladı?",
+            options: ["Ankara", "Sivas", "Amasya", "Erzurum"],
+            answer: "Amasya"
+        },
+        {
+            question: "Türkiye Büyük Millet Meclisi (TBMM) hangi önemli günde açılmıştır?",
+            options: ["19 Mayıs", "29 Ekim", "23 Nisan", "30 Ağustos"],
+            answer: "23 Nisan"
+        },
+        {
+            question: "Milli Mücadele'de düşmanı yurdumuzdan atmak için yapılan en büyük savaş hangisidir?",
+            options: ["Çanakkale Savaşı", "Sakarya Meydan Muharebesi", "Büyük Taarruz", "I. İnönü Savaşı"],
+            answer: "Büyük Taarruz"
+        },
+        {
+            question: "Düşmana karşı kahramanca direndiği için 'Gazi' unvanını alan şehrimiz hangisidir?",
+            options: ["Maraş", "Urfa", "Gaziantep", "İzmir"],
+            answer: "Gaziantep" 
+        },
+        {
+            question: "Milli Marşımız olan İstiklal Marşı'mızı kim yazmıştır?",
+            options: ["Ziya Gökalp", "Mehmet Akif Ersoy", "Reşat Nuri Güntekin", "Namık Kemal"],
+            answer: "Mehmet Akif Ersoy"
+        },
+        {
+            question: "Halkın düşmanlara karşı kendi çabalarıyla kurduğu düzensiz askerlere ne ad verilmiştir?",
+            options: ["Kuvâ-yi Milliye", "Osmanlı Ordusu", "Yeniçeri", "Tımar"],
+            answer: "Kuvâ-yi Milliye"
+        },
+        {
+            question: "Mustafa Kemal'in en büyük yetkileri alarak ordunun başına geçtiği görev adı nedir?",
+            options: ["Cumhurbaşkanı", "General", "Komutan", "Başkomutan"],
+            answer: "Başkomutan"
+        },
+        {
+            question: "Kurtuluş Savaşı'nın sonunda, yurdumuzun düşmandan tamamen temizlendiğini gösteren ateşkes antlaşması nedir?",
+            options: ["Mondros Ateşkesi", "Sevr Antlaşması", "Mudanya Ateşkesi", "Lozan Antlaşması"],
+            answer: "Mudanya Ateşkesi"
+        },
+        {
+            question: "TBMM'nin ilk defa bir devlete karşı kazandığı zaferden sonra imzaladığı antlaşma hangisidir?",
+            options: ["Lozan", "Sevr", "Gümrü", "Ankara"],
+            answer: "Gümrü" 
+        },
+        {
+            question: "Osmanlı Devleti'nin teslim olmasını isteyen ve TBMM tarafından kabul edilmeyen kötü antlaşma hangisidir?",
+            options: ["Lozan Antlaşması", "Sevr Antlaşması", "Kars Antlaşması", "Gümrü Antlaşması"],
+            answer: "Sevr Antlaşması"
+        },
+        {
+            question: "Türkiye Cumhuriyeti'nin tüm dünya tarafından tanınmasını sağlayan en önemli Barış Antlaşması hangisidir?",
+            options: ["Sevr", "Kars", "Lozan", "Ankara"],
+            answer: "Lozan"
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let lives = 4; // Can değişkeni
+    let isTransitioning = false; // Otomatik geçiş sırasında tıklamaları engellemek için
+    const totalQuestions = quizData.length;
+
+    const quizApp = document.getElementById('quiz-app');
+    const quizStatus = document.getElementById('quiz-status');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const feedbackMessage = document.getElementById('feedback-message');
+    const resultsScreen = document.getElementById('results-screen');
+    const finalScore = document.getElementById('final-score');
+    const livesContainer = document.getElementById('lives-container'); // Can konteynırı
+
+    // Can gösterimini güncelleyen fonksiyon
+    function updateLivesDisplay() {
+        livesContainer.innerHTML = '';
+        for (let i = 0; i < 4; i++) {
+            const pencil = document.createElement('span');
+            pencil.textContent = '✏️';
+            // CAN EKSİLME EFEKTİNİ GÜÇLENDİRMEK İÇİN OPACITY/TRANSITION EKLENDİ
+            pencil.className = i < lives 
+                ? 'text-yellow-400 transition-opacity duration-300' 
+                : 'text-gray-600 opacity-30 transition-opacity duration-300'; 
+            livesContainer.appendChild(pencil);
+        }
+    }
+
+    // Soruyu yükleme fonksiyonu
+    function loadQuestion() {
+        // Can bittiyse veya tüm sorular bittiyse sonuç ekranına geç
+        if (currentQuestionIndex >= totalQuestions || lives <= 0) {
+            showResults();
+            return;
+        }
+
+        const currentQuestion = quizData[currentQuestionIndex];
+        
+        // Durum çubuğunu ve Can gösterimini güncelle
+        quizStatus.textContent = `${currentQuestionIndex + 1}/${totalQuestions}`;
+        updateLivesDisplay();
+        
+        // Soru metnini güncelle
+        questionText.textContent = currentQuestion.question;
+        
+        // Seçenekleri temizle
+        optionsContainer.innerHTML = '';
+        feedbackMessage.textContent = '';
+        
+        // Rastgele renk sırasını belirle
+        const colorClasses = ['option-color-1', 'option-color-2', 'option-color-3', 'option-color-4'];
+        
+        // Seçenekleri rastgele sırala (Her seferinde farklı sıralama)
+        const shuffledOptions = [...currentQuestion.options].sort(() => Math.random() - 0.5);
+
+        // Seçenek butonlarını oluştur
+        shuffledOptions.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.className = `option-button ${colorClasses[index % colorClasses.length]}`;
+            button.textContent = option;
+            button.onclick = () => selectOption(button, option, currentQuestion.answer);
+            optionsContainer.appendChild(button);
+        });
+        
+        isTransitioning = false;
+        quizApp.classList.remove('opacity-0');
+    }
+
+    // Seçenek seçildiğinde
+    function selectOption(selectedButton, selectedAnswer, correctAnswer) {
+        if (isTransitioning) return; // Geçiş sırasında tıklamayı engelle
+
+        isTransitioning = true;
+        
+        const allButtons = optionsContainer.querySelectorAll('.option-button');
+        
+        // Tüm butonları devre dışı bırak
+        allButtons.forEach(btn => btn.classList.add('disabled'));
+        
+        // Cevabı kontrol et
+        if (selectedAnswer === correctAnswer) {
+            score++;
+            selectedButton.classList.add('correct');
+            feedbackMessage.innerHTML = '<span class="text-green-400">✅ Doğru bildin! Harikasın!</span>';
+        } else {
+            selectedButton.classList.add('wrong');
+            
+            // Yanlış cevapta can azaltma
+            lives--; 
+            updateLivesDisplay(); // Can gösterimini güncelle
+
+            feedbackMessage.innerHTML = '<span class="text-red-400">❌ Yanlış cevap. Doğru cevap: <b>' + correctAnswer + '</b></span>';
+            
+            // Doğru cevabı bul ve işaretle
+            allButtons.forEach(btn => {
+                if (btn.textContent === correctAnswer) {
+                    btn.style.boxShadow = 'var(--correct-glow)';
+                    btn.style.borderColor = '#d9f99d';
+                }
+            });
+        }
+
+        // Otomatik Geçiş: 2 saniye sonra sonraki soruya veya sonuca geç
+        setTimeout(() => {
+            // Can bittiyse VEYA tüm sorular bittiyse sonuç ekranına geçişi kesinleştir.
+            if (lives <= 0 || currentQuestionIndex + 1 >= totalQuestions) {
+                showResults();
+                return;
+            }
+
+            // Normal geçiş
+            quizApp.classList.add('opacity-0'); 
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuestion();
+            }, 300); // Kısa bir gecikme
+        }, 2000); // 2 saniye bekle
+    }
+
+    // Sonuçları gösterme fonksiyonu
+    function showResults() {
+        optionsContainer.innerHTML = '';
+        questionText.textContent = '';
+        feedbackMessage.textContent = '';
+        quizStatus.style.display = 'none';
+        document.getElementById('question-card').style.display = 'none';
+        livesContainer.style.display = 'none'; // Canları da gizle
+
+        resultsScreen.classList.remove('hidden');
+        
+        const percentage = Math.round((score / totalQuestions) * 100);
+        const resultsTitle = document.getElementById('results-title');
+        const resultsMessage = document.getElementById('results-message');
+        const scoreComment = document.querySelector('#final-score + button').previousElementSibling; 
+
+        // Can bitme durumuna göre başlık ve mesajı ayarla
+        if (lives <= 0) {
+            resultsTitle.textContent = "Oyun Bitti! Canların Tükendi.";
+            resultsTitle.classList.remove('text-green-400');
+            resultsTitle.classList.add('text-red-400');
+            resultsMessage.textContent = `Puanın: ${score}/${totalQuestions}. Tekrar dene!`;
+            scoreComment.textContent = "Canların bittiği için test burada sonlandı. Bir daha denerken daha dikkatli olmalısın!";
+            finalScore.classList.remove('text-yellow-300', 'text-green-400');
+            finalScore.classList.add('text-red-500');
+        } else {
+            // Normal bitiş
+            resultsTitle.textContent = "Tebrikler! Testi Bitirdin!";
+            resultsTitle.classList.add('text-green-400');
+            resultsTitle.classList.remove('text-red-400');
+            resultsMessage.textContent = "Milli Mücadele Dönemi Bilgin:";
+
+            // Yorumu puana göre ayarla
+            if (percentage < 50) {
+                finalScore.classList.add('text-red-500');
+                scoreComment.textContent = "Tekrar çalışmalısın, Milli Mücadele çok önemli!";
+            } else if (percentage < 80) {
+                finalScore.classList.add('text-yellow-400');
+                scoreComment.textContent = "İyi bir başlangıç! Biraz daha çalışmayla harika olacaksın.";
+            } else {
+                finalScore.classList.add('text-green-400');
+                scoreComment.textContent = "Mükemmel! Milli Mücadele kahramanlarını çok iyi tanıyorsun!";
+            }
+        }
+        
+        // Puanı göster
+        finalScore.innerHTML = `${score}/${totalQuestions} <span class="text-2xl">(${percentage}%)</span>`;
+    }
+
+    // Uygulamayı başlat
+    document.addEventListener('DOMContentLoaded', loadQuestion);
+</script>
+
+</body>
+</html>
